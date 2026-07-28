@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Neon Galaxy Dice Battle</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700&display=swap');
+  
+  body { 
+    font-family: 'Orbitron', sans-serif;
+    text-align: center; 
+    margin: 0;
+    color: white;
+    background: linear-gradient(-45deg, #ee7752, #e73c7e, #23a6d5, #23d5ab);
+    background-size: 400% 400%;
+    animation: gradientBG 15s ease infinite;
+    overflow: hidden;
+  }
+  @keyframes gradientBG {
+    0% {background-position: 0% 50%;}
+    50% {background-position: 100% 50%;}
+    100% {background-position: 0% 50%;}
+  }
+
+  h1 { text-shadow: 0 0 10px #fff; }
+
+  /* Turn Indicator */
+  #turnIndicator {
+    font-size: 28px;
+    padding: 15px;
+    margin: 20px auto;
+    width: 300px;
+    border-radius: 20px;
+    transition: 0.3s;
+    box-shadow: 0 0 20px;
+  }
+  .teamA-turn { background: rgba(0, 200, 255, 0.3); box-shadow: 0 0 30px #00c8ff; }
+  .teamB-turn { background: rgba(255, 0, 150, 0.3); box-shadow: 0 0 30px #ff0096; }
+
+  /* Dice */
+  #dice {
+    font-size: 150px;
+    margin: 20px;
+    display: inline-block;
+    transition: transform 0.6s;
+  }
+  .rolling { animation: spin 0.6s ease; }
+  @keyframes spin { 0% {transform: rotate(0deg) scale(1);} 50% {transform: rotate(360deg) scale(1.3);} 100% {transform: rotate(720deg) scale(1);} }
+
+  button {
+    padding: 15px 40px;
+    font-size: 20px;
+    border: none;
+    border-radius: 50px;
+    background: #fff;
+    color: #000;
+    cursor: pointer;
+    box-shadow: 0 0 20px #fff;
+    font-family: 'Orbitron';
+  }
+  button:hover { transform: scale(1.1); }
+
+  .team {
+    border: 2px solid;
+    padding: 20px;
+    margin: 10px;
+    display: inline-block;
+    width: 280px;
+    border-radius: 20px;
+    background: rgba(0,0,0,0.4);
+    backdrop-filter: blur(10px);
+  }
+  #teamA { border-color: #00c8ff; box-shadow: 0 0 20px #00c8ff; }
+  #teamB { border-color: #ff0096; box-shadow: 0 0 20px #ff0096; }
+
+  .double { animation: flash 0.5s 3; }
+  @keyframes flash {
+    0%,100% {background: transparent;}
+    50% {background: gold; color: black;}
+  }
+  #message { font-size: 24px; height: 30px; }
+</style>
+</head>
+<body>
+
+<h1>🌌 NEON GALAXY DICE BATTLE 🌌</h1>
+<div id="turnIndicator" class="teamA-turn">TEAM A TURN</div>
+<div id="dice">🎲</div>
+<button onclick="rollDice()">ROLL THE DICE</button>
+<p id="message"></p>
+
+<div class="team" id="teamA">
+  <h2>TEAM A</h2>
+  <p>Total: <span id="total1">0</span></p>
+  <p>Turns: <span id="turns1">0</span></p>
+  <p>Avg: <span id="avg1">0.00</span></p>
+  <p>Best: <span id="best1">0</span> | Worst: <span id="worst1">0</span></p>
+</div>
+
+<div class="team" id="teamB">
+  <h2>TEAM B</h2>
+  <p>Total: <span id="total2">0</span></p>
+  <p>Turns: <span id="turns2">0</span></p>
+  <p>Avg: <span id="avg2">0.00</span></p>
+  <p>Best: <span id="best2">0</span> | Worst: <span id="worst2">0</span></p>
+</div>
+
+<script>
+let currentTeam = 1;
+let gameOver = false;
+let total1 = 0, turns1 = 0, best1 = 0, worst1 = 999;
+let total2 = 0, turns2 = 0, best2 = 0, worst2 = 999;
+
+const diceFaces = ["1","2","3","4","5","6","7","8","9","10","11","12"]; // 12-sided
+
+function generateNumber() {
+  return Math.ceil(Math.random() * 12); // 1 to 12
+}
+
+function rollDice() {
+  if(gameOver) return;
+
+  document.getElementById("dice").classList.add("rolling");
+  setTimeout(() => {
+    document.getElementById("dice").classList.remove("rolling");
+    
+    let diceResult = generateNumber();
+    document.getElementById("dice").innerHTML = diceResult;
+
+    let isDouble = false;
+    if(diceResult === 6) {
+      diceResult = diceResult * 2;
+      isDouble = true;
+      document.body.classList.add("double");
+      setTimeout(()=>document.body.classList.remove("double"), 1500);
+    }
+
+    if(currentTeam === 1) {
+      turns1++;
+      total1 += diceResult;
+      best1 = Math.max(best1, diceResult);
+      worst1 = Math.min(worst1, diceResult);
+      updateUI(1, total1, turns1, best1, worst1, isDouble);
+      if(total1 >= 50) endGame(1);
+      currentTeam = 2;
+      document.getElementById("turnIndicator").className = "teamB-turn";
+      document.getElementById("turnIndicator").innerHTML = "TEAM B TURN";
+    } else {
+      turns2++;
+      total2 += diceResult;
+      best2 = Math.max(best2, diceResult);
+      worst2 = Math.min(worst2, diceResult);
+      updateUI(2, total2, turns2, best2, worst2, isDouble);
+      if(total2 >= 50) endGame(2);
+      currentTeam = 1;
+      document.getElementById("turnIndicator").className = "teamA-turn";
+      document.getElementById("turnIndicator").innerHTML = "TEAM A TURN";
+    }
+  }, 600);
+}
+
+function updateUI(team, total, turns, best, worst, isDouble) {
+  document.getElementById("total" + team).innerHTML = total;
+  document.getElementById("turns" + team).innerHTML = turns;
+  document.getElementById("avg" + team).innerHTML = (total / turns).toFixed(2);
+  document.getElementById("best" + team).innerHTML = best;
+  document.getElementById("worst" + team).innerHTML = worst === 999 ? 0 : worst;
+  
+  let msg = isDouble ? `🔥 TEAM ${team} GOT DOUBLE 6! 🔥` : `Team ${team} rolled`;
+  document.getElementById("message").innerHTML = msg;
+}
+
+function endGame(winner) {
+  gameOver = true;
+  document.getElementById("message").innerHTML = `🏆 TEAM ${winner} WINS THE GALAXY! 🏆`;
+  document.getElementById("turnIndicator").innerHTML = "GAME OVER";
+}
+</script>
+
+</body>
+</html>
